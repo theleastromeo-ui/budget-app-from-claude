@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FinTrack — Personal Finance</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "error-container": "#ffdad6",
+        "secondary-fixed-dim": "#4cd6ff",
+        "on-secondary-fixed-variant": "#004e60",
+        "on-primary-fixed-variant": "#424655",
+        "on-error": "#ffffff",
+        "tertiary": "#000714",
+        "on-secondary": "#ffffff",
+        "primary": "#030612",
+        "error": "#ba1a1a",
+        "surface-container-highest": "#e1e2e8",
+        "surface": "#f8f9ff",
+        "on-tertiary-fixed-variant": "#38485d",
+        "primary-fixed-dim": "#c2c6d8",
+        "on-surface-variant": "#45464c",
+        "surface-container-low": "#f2f3f9",
+        "on-primary-container": "#828697",
+        "secondary-container": "#00ccf9",
+        "on-secondary-fixed": "#001f28",
+        "on-tertiary-container": "#7888a0",
+        "on-primary-fixed": "#161b28",
+        "on-surface": "#191c20",
+        "background": "#f8f9ff",
+        "surface-container": "#eceef3",
+        "on-primary": "#ffffff",
+        "primary-fixed": "#dee2f4",
+        "tertiary-fixed": "#d3e4fe",
+        "inverse-primary": "#c2c6d8",
+        "tertiary-fixed-dim": "#b7c8e1",
+        "on-background": "#191c20",
+        "outline-variant": "#c6c6cc",
+        "surface-variant": "#e1e2e8",
+        "surface-container-high": "#e7e8ee",
+        "on-tertiary": "#ffffff",
+        "tertiary-container": "#0f2033",
+        "on-secondary-container": "#005266",
+        "secondary-fixed": "#b7eaff",
+        "surface-dim": "#d8dae0",
+        "secondary": "#00677f",
+        "inverse-on-surface": "#eff0f6",
+        "on-error-container": "#93000a",
+        "primary-container": "#1a1f2c",
+        "surface-bright": "#f8f9ff",
+        "inverse-surface": "#2e3135",
+        "surface-tint": "#595e6d",
+        "outline": "#76777c",
+        "surface-container-lowest": "#ffffff",
+        "on-tertiary-fixed": "#0b1c30"
+      },
+      borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+      spacing: { lg: "24px", xl: "32px", margin: "16px", sm: "8px", md: "16px", gutter: "16px", base: "4px", xs: "4px" },
+      fontFamily: { body: ["Hanken Grotesk"] },
+      fontSize: {
+        "body-md": ["14px", {lineHeight:"20px",fontWeight:"400"}],
+        "number-xl": ["28px", {lineHeight:"32px",letterSpacing:"-0.02em",fontWeight:"700"}],
+        "h1": ["24px", {lineHeight:"32px",letterSpacing:"-0.01em",fontWeight:"600"}],
+        "body-lg": ["16px", {lineHeight:"24px",fontWeight:"400"}],
+        "display": ["32px", {lineHeight:"40px",letterSpacing:"-0.02em",fontWeight:"700"}],
+        "label-md": ["12px", {lineHeight:"16px",letterSpacing:"0.05em",fontWeight:"600"}],
+        "h2": ["20px", {lineHeight:"28px",fontWeight:"600"}]
+      }
+    }
+  }
+}
+</script>
+<style>
+  * { font-family: 'Hanken Grotesk', sans-serif; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; vertical-align: middle; }
+  .fill-icon { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  body { min-height: 100dvh; background: #f8f9ff; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .nav-item { transition: all 0.15s ease; }
+  .nav-item.active { color: #00677f; }
+  .nav-item.active span.material-symbols-outlined { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  /* Donut */
+  .donut-ring { width: 160px; height: 160px; border-radius: 50%; background: conic-gradient(#00677f 0% 65%, #00ccf9 65% 85%, #eceef3 85% 100%); position: relative; display: flex; align-items: center; justify-content: center; }
+  .donut-hole { width: 110px; height: 110px; background: white; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  /* progress bar */
+  .progress-bar { height: 8px; border-radius: 999px; background: #e7e8ee; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.6s ease; }
+  /* toast */
+  #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; transition: all 0.3s ease; z-index: 200; pointer-events: none; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  /* modal */
+  #modal-overlay { display: none; position: fixed; inset: 0; background: rgba(3,6,18,0.4); z-index: 100; align-items: flex-end; justify-content: center; }
+  #modal-overlay.open { display: flex; }
+  .modal-sheet { background: white; border-radius: 24px 24px 0 0; padding: 24px; width: 100%; max-width: 480px; animation: slideUp 0.3s ease; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  /* currency input */
+  .currency-input { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+  /* table responsive */
+  @media (max-width: 768px) { .desktop-only { display: none !important; } }
+  /* smooth transition for screens */
+  .screen { animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  /* custom scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #c6c6cc; border-radius: 2px; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .chip-btn { transition: all 0.15s; }
+  .chip-btn.selected { background: #00677f !important; color: white !important; }
+</style>
+</head>
+<body class="bg-background text-on-background pb-20 md:pb-0">
+
+<!-- ===== TOP APP BAR ===== -->
+<header class="bg-surface border-b border-outline-variant shadow-[0px_4px_12px_rgba(26,31,44,0.05)] sticky top-0 z-50">
+  <div class="flex justify-between items-center w-full px-4 h-16 max-w-7xl mx-auto">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-full overflow-hidden bg-surface-container border border-outline-variant">
+        <div class="w-full h-full bg-gradient-to-br from-secondary to-primary-container flex items-center justify-center text-white font-bold text-sm">FT</div>
+      </div>
+      <h1 class="text-h1 text-primary font-semibold tracking-tight">FinTrack</h1>
+    </div>
+    <!-- Desktop Nav -->
+    <nav class="hidden md:flex items-center gap-1" id="desktop-nav">
+      <button onclick="navigate('dashboard')" data-screen="dashboard" class="desktop-nav-item text-on-surface-variant text-sm font-medium hover:bg-surface-container-high transition-colors px-3 py-2 rounded-lg">Dashboard</button>
+      <button onclick="navigate('budget')" data-screen="budget" class="desktop-nav-item text-on-surface-variant text-sm font-medium hover:bg-surface-container-high transition-colors px-3 py-2 rounded-lg">Budget</button>
+      <button onclick="navigate('allocations')" data-screen="allocations" class="desktop-nav-item text-on-surface-variant text-sm font-medium hover:bg-surface-container-high transition-colors px-3 py-2 rounded-lg">Allocations</button>
+      <button onclick="navigate('invest')" data-screen="invest" class="desktop-nav-item text-on-surface-variant text-sm font-medium hover:bg-surface-container-high transition-colors px-3 py-2 rounded-lg">Invest</button>
+      <button onclick="navigate('history')" data-screen="history" class="desktop-nav-item text-on-surface-variant text-sm font-medium hover:bg-surface-container-high transition-colors px-3 py-2 rounded-lg">History</button>
+    </nav>
+    <button class="p-2 rounded-full hover:bg-surface-container-high transition-colors relative" onclick="showToast('No new notifications')">
+      <span class="material-symbols-outlined text-primary">notifications</span>
+      <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-error rounded-full"></span>
+    </button>
+  </div>
+</header>
+
+<!-- ===== SCREENS ===== -->
+<main class="max-w-7xl mx-auto px-4 py-6">
+
+<!-- DASHBOARD -->
+<div id="screen-dashboard" class="screen active space-y-6">
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+    <!-- Donut Chart -->
+    <div class="md:col-span-7 lg:col-span-8 bg-white border border-outline-variant p-4 rounded-xl shadow-sm flex flex-col">
+      <div class="flex justify-between items-start mb-4">
+        <div>
+          <p class="text-label-md text-on-surface-variant uppercase tracking-wider">Total Portfolio Status</p>
+          <h2 class="text-display text-primary mt-1">₱1,240,500.00</h2>
+        </div>
+        <span class="text-secondary font-bold text-sm flex items-center gap-1">
+          <span class="material-symbols-outlined text-[18px]">trending_up</span> +4.2%
+        </span>
+      </div>
+      <div class="flex flex-col md:flex-row items-center justify-around py-4 gap-6">
+        <div class="donut-ring">
+          <div class="donut-hole">
+            <span class="text-[11px] text-on-surface-variant font-semibold tracking-wider">ALLOCATED</span>
+            <span class="text-h2 text-primary font-bold">85%</span>
+          </div>
+        </div>
+        <div class="space-y-4 w-full md:w-auto">
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-secondary flex-shrink-0"></div>
+            <div class="flex-1">
+              <p class="text-body-md text-on-surface-variant">Total Budget</p>
+              <p class="text-h2 text-primary font-semibold">₱806,325</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-secondary-container flex-shrink-0"></div>
+            <div class="flex-1">
+              <p class="text-body-md text-on-surface-variant">Expenses</p>
+              <p class="text-h2 text-primary font-semibold">₱248,100</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="w-3 h-3 rounded-full bg-surface-container flex-shrink-0 border border-outline-variant"></div>
+            <div class="flex-1">
+              <p class="text-body-md text-on-surface-variant">Remaining</p>
+              <p class="text-h2 text-primary font-semibold">₱186,075</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Quick Actions -->
+    <div class="md:col-span-5 lg:col-span-4 bg-primary text-white p-4 rounded-xl shadow-md flex flex-col">
+      <h3 class="text-h2 font-semibold mb-4">Quick Actions</h3>
+      <div class="grid grid-cols-2 gap-2 flex-1">
+        <button onclick="openExpenseModal()" class="bg-white/10 hover:bg-white/20 transition-all rounded-lg p-4 flex flex-col items-center justify-center gap-2 active:scale-95">
+          <span class="material-symbols-outlined text-secondary-fixed-dim fill-icon">add_circle</span>
+          <span class="text-label-md text-xs font-semibold">Add Expense</span>
+        </button>
+        <button onclick="navigate('budget')" class="bg-white/10 hover:bg-white/20 transition-all rounded-lg p-4 flex flex-col items-center justify-center gap-2 active:scale-95">
+          <span class="material-symbols-outlined text-secondary-fixed-dim fill-icon">account_balance_wallet</span>
+          <span class="text-label-md text-xs font-semibold">Set Budget</span>
+        </button>
+        <button onclick="navigate('invest')" class="bg-white/10 hover:bg-white/20 transition-all rounded-lg p-4 flex flex-col items-center justify-center gap-2 active:scale-95">
+          <span class="material-symbols-outlined text-secondary-fixed-dim fill-icon">rocket_launch</span>
+          <span class="text-label-md text-xs font-semibold">Invest Now</span>
+        </button>
+        <button onclick="navigate('history')" class="bg-white/10 hover:bg-white/20 transition-all rounded-lg p-4 flex flex-col items-center justify-center gap-2 active:scale-95">
+          <span class="material-symbols-outlined text-secondary-fixed-dim fill-icon">receipt_long</span>
+          <span class="text-label-md text-xs font-semibold">Reports</span>
+        </button>
+      </div>
+      <div class="mt-4 pt-4 border-t border-white/10">
+        <p class="text-label-md text-xs text-on-primary-container tracking-wider">NEXT AUTO-ALLOCATION</p>
+        <p class="text-body-lg font-medium mt-1">Oct 28 • ₱15,000.00</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Secondary Row -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <!-- Recent Activity -->
+    <div class="lg:col-span-2 bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+      <div class="px-4 py-4 border-b border-outline-variant flex justify-between items-center">
+        <h3 class="text-h2 font-semibold text-primary">Recent Activity</h3>
+        <button onclick="navigate('history')" class="text-secondary text-label-md font-semibold text-xs hover:underline">View All</button>
+      </div>
+      <div class="divide-y divide-outline-variant" id="recent-activity-list">
+        <!-- populated by JS -->
+      </div>
+    </div>
+    <!-- Market Outlook -->
+    <div class="bg-white border border-outline-variant rounded-xl p-4 shadow-sm">
+      <h3 class="text-h2 font-semibold text-primary mb-4">Market Outlook</h3>
+      <div class="space-y-3">
+        <div class="p-2 bg-surface-container-low rounded-lg">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-body-md text-on-surface-variant text-sm">PSEi Index</span>
+            <span class="text-secondary font-bold text-sm">+1.2%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill bg-secondary" style="width:70%"></div></div>
+        </div>
+        <div class="p-2 bg-surface-container-low rounded-lg">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-body-md text-on-surface-variant text-sm">Crypto Basket</span>
+            <span class="text-error font-bold text-sm">-0.4%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill bg-error" style="width:45%"></div></div>
+        </div>
+        <div class="p-2 bg-surface-container-low rounded-lg">
+          <div class="flex justify-between items-center mb-1">
+            <span class="text-body-md text-on-surface-variant text-sm">USD/PHP</span>
+            <span class="text-secondary font-bold text-sm">+0.3%</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill bg-secondary-container" style="width:55%"></div></div>
+        </div>
+        <button onclick="navigate('invest')" class="w-full mt-2 bg-primary text-white px-4 py-2.5 rounded-lg text-label-md font-semibold text-xs active:scale-95 transition-transform">Manage Assets</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BUDGET -->
+<div id="screen-budget" class="screen space-y-6 max-w-lg mx-auto">
+  <header>
+    <h1 class="text-display text-primary font-bold">Set Budget</h1>
+    <p class="text-body-md text-on-surface-variant mt-1">Configure your monthly contribution to your financial goals.</p>
+  </header>
+  <div class="bg-white border border-outline-variant rounded-xl p-4 shadow-sm">
+    <div class="flex items-center justify-between mb-4">
+      <label class="text-label-md text-on-surface-variant text-xs uppercase tracking-wider">Target Deposit</label>
+      <span id="budget-status-badge" class="text-xs font-semibold text-secondary bg-secondary-fixed/40 px-2 py-0.5 rounded-full">1 Remaining</span>
+    </div>
+    <div class="relative mb-4">
+      <span class="absolute left-4 top-1/2 -translate-y-1/2 text-h1 text-on-surface-variant font-semibold">₱</span>
+      <input id="budget-input" class="w-full pl-10 pr-4 py-5 bg-surface border border-outline rounded-lg currency-input focus:outline-none focus:border-secondary-container transition-all" placeholder="0.00" type="text" value="25,000.00"/>
+    </div>
+    <!-- Frequency Warning -->
+    <div id="budget-warning" class="flex items-start gap-2 p-3 bg-error-container/20 border border-error-container rounded-lg">
+      <span class="material-symbols-outlined text-error text-[20px] flex-shrink-0">info</span>
+      <p class="text-body-md text-on-error-container text-sm">Frequency Validation: Max 2 deposits per month. You have <strong id="deposits-remaining">1</strong> remaining for this month.</p>
+    </div>
+    <button onclick="confirmBudget()" class="w-full mt-4 bg-primary text-white py-4 rounded-lg text-h2 font-semibold active:scale-95 transition-all shadow-md hover:bg-primary/90">Confirm Budget</button>
+  </div>
+  <div class="grid grid-cols-2 gap-4">
+    <div class="bg-white border border-outline-variant rounded-xl p-4">
+      <p class="text-label-md text-on-surface-variant text-xs uppercase tracking-wider mb-1">Next Due</p>
+      <p class="text-h2 font-semibold text-primary">May 30</p>
+    </div>
+    <div class="bg-white border border-outline-variant rounded-xl p-4">
+      <p class="text-label-md text-on-surface-variant text-xs uppercase tracking-wider mb-1">Avg. Monthly</p>
+      <p class="text-h2 font-semibold text-primary">₱22,400</p>
+    </div>
+  </div>
+  <div>
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="text-h2 font-semibold text-primary">Deposit History</h2>
+      <button class="text-secondary text-xs font-semibold hover:underline">View All</button>
+    </div>
+    <div class="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm" id="deposit-history">
+      <!-- populated by JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ALLOCATIONS -->
+<div id="screen-allocations" class="screen space-y-6">
+  <div class="flex flex-col gap-1">
+    <h2 class="text-h1 font-semibold text-primary">Allocations</h2>
+    <p class="text-body-md text-on-surface-variant">Manage your monthly resource distribution</p>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-white p-4 rounded-xl border border-outline-variant shadow-sm">
+      <p class="text-label-md text-on-surface-variant text-xs uppercase tracking-wider mb-1">Total Budgeted</p>
+      <p class="text-number-xl text-primary">₱85,000.00</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl border border-outline-variant shadow-sm">
+      <p class="text-label-md text-on-surface-variant text-xs uppercase tracking-wider mb-1">Total Spent</p>
+      <p class="text-number-xl text-secondary">₱62,450.00</p>
+    </div>
+    <div class="bg-white p-4 rounded-xl border border-outline-variant shadow-sm">
+      <p class="text-label-md text-on-surface-variant text-xs uppercase tracking-wider mb-1">Remaining Safe</p>
+      <p class="text-number-xl text-on-surface">₱22,550.00</p>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="allocation-cards">
+    <!-- populated by JS -->
+  </div>
+  <!-- Budget Chart -->
+  <div class="bg-surface-container-low p-6 rounded-xl border border-outline-variant">
+    <h3 class="text-h2 font-semibold text-primary mb-4">Budget Utilization Over Time</h3>
+    <div class="h-36 w-full flex items-end justify-between gap-1 px-2">
+      <div class="flex-1 bg-secondary/10 hover:bg-secondary/25 rounded-t-sm transition-all cursor-pointer relative group" style="height:25%">
+        <div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Week 1</div>
+      </div>
+      <div class="flex-1 bg-secondary/10 hover:bg-secondary/25 rounded-t-sm transition-all cursor-pointer relative group" style="height:45%">
+        <div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Week 2</div>
+      </div>
+      <div class="flex-1 bg-secondary/10 hover:bg-secondary/25 rounded-t-sm transition-all cursor-pointer relative group" style="height:62%">
+        <div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Week 3</div>
+      </div>
+      <div class="flex-1 bg-secondary/10 hover:bg-secondary/25 rounded-t-sm transition-all cursor-pointer relative group" style="height:78%">
+        <div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Week 4</div>
+      </div>
+      <div class="flex-1 bg-secondary/20 hover:bg-secondary/35 rounded-t-sm transition-all cursor-pointer relative group border-x-2 border-t-2 border-secondary/40" style="height:90%">
+        <div class="absolute -top-7 left-1/2 -translate-x-1/2 bg-primary text-white text-[10px] px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">Today</div>
+      </div>
+    </div>
+    <div class="flex justify-between mt-2 px-2 text-xs text-on-surface-variant font-semibold">
+      <span>01 May</span><span>08 May</span><span>15 May</span><span>22 May</span><span class="text-secondary">Today</span>
+    </div>
+  </div>
+  <!-- FAB -->
+  <button onclick="openAddAllocationModal()" class="fixed bottom-24 right-6 w-14 h-14 bg-primary text-white rounded-full shadow-xl flex items-center justify-center active:scale-90 transition-transform z-40 md:bottom-8 md:right-8">
+    <span class="material-symbols-outlined">add</span>
+  </button>
+</div>
+
+<!-- INVEST -->
+<div id="screen-invest" class="screen space-y-6">
+  <!-- Hero -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="md:col-span-2 bg-primary-container text-white p-6 rounded-xl shadow-md flex flex-col justify-between h-44 relative overflow-hidden">
+      <div class="z-10">
+        <p class="text-label-md text-xs text-on-primary-container uppercase tracking-wider mb-1">Portfolio Value</p>
+        <h2 class="text-display font-bold text-white">$142,580.42</h2>
+      </div>
+      <div class="flex gap-6 z-10 flex-wrap">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary-container fill-icon">trending_up</span>
+          <div>
+            <p class="text-[10px] text-on-primary-container uppercase font-semibold">Day Change</p>
+            <p class="text-h2 font-semibold text-secondary-container">+$1,240.15 (0.88%)</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-secondary-container fill-icon">workspace_premium</span>
+          <div>
+            <p class="text-[10px] text-on-primary-container uppercase font-semibold">Total Gain</p>
+            <p class="text-h2 font-semibold text-secondary-container">+$28,402.10 (24.8%)</p>
+          </div>
+        </div>
+      </div>
+      <div class="absolute -right-8 -bottom-8 opacity-10">
+        <span class="material-symbols-outlined text-[160px]">monitoring</span>
+      </div>
+    </div>
+    <div class="bg-white border border-outline-variant p-4 rounded-xl shadow-sm flex flex-col">
+      <div class="flex justify-between items-start mb-4">
+        <p class="text-h2 font-semibold text-primary">Monthly Trend</p>
+        <span class="text-secondary font-bold text-sm">+12.4%</span>
+      </div>
+      <div class="flex-grow flex items-end gap-1 h-20">
+        <div class="flex-1 bg-surface-container rounded-t-sm" style="height:48%"></div>
+        <div class="flex-1 bg-surface-container rounded-t-sm" style="height:62%"></div>
+        <div class="flex-1 bg-surface-container rounded-t-sm" style="height:78%"></div>
+        <div class="flex-1 bg-surface-container rounded-t-sm" style="height:54%"></div>
+        <div class="flex-1 bg-secondary-container/60 rounded-t-sm" style="height:90%"></div>
+        <div class="flex-1 bg-secondary-container rounded-t-sm" style="height:100%"></div>
+      </div>
+      <div class="mt-2 flex justify-between">
+        <p class="text-xs text-on-surface-variant font-semibold">JAN</p>
+        <p class="text-xs text-on-surface-variant font-semibold">MAY</p>
+      </div>
+    </div>
+  </div>
+  <!-- Filters -->
+  <div class="flex overflow-x-auto gap-2 no-scrollbar">
+    <button class="chip-btn selected bg-secondary text-white px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap" onclick="filterAssets('all', this)">All Assets</button>
+    <button class="chip-btn bg-surface-container text-on-surface-variant px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap hover:bg-surface-container-high" onclick="filterAssets('equities', this)">Equities</button>
+    <button class="chip-btn bg-surface-container text-on-surface-variant px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap hover:bg-surface-container-high" onclick="filterAssets('crypto', this)">Crypto</button>
+    <button class="chip-btn bg-surface-container text-on-surface-variant px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap hover:bg-surface-container-high" onclick="filterAssets('realestate', this)">Real Estate</button>
+    <button class="chip-btn bg-surface-container text-on-surface-variant px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap hover:bg-surface-container-high" onclick="filterAssets('commodities', this)">Commodities</button>
+  </div>
+  <!-- Asset Cards -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="asset-cards">
+    <!-- populated by JS -->
+  </div>
+  <!-- Transactions Table -->
+  <div class="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+    <div class="p-4 border-b border-outline-variant flex justify-between items-center">
+      <h3 class="text-h2 font-semibold text-primary">Recent Transactions</h3>
+      <button onclick="navigate('history')" class="text-secondary text-xs font-semibold flex items-center gap-1 hover:underline">
+        View All <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+      </button>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-surface-container-low">
+          <tr>
+            <th class="p-3 text-xs text-on-surface-variant uppercase font-semibold tracking-wider">Asset</th>
+            <th class="p-3 text-xs text-on-surface-variant uppercase font-semibold tracking-wider desktop-only">Type</th>
+            <th class="p-3 text-xs text-on-surface-variant uppercase font-semibold tracking-wider desktop-only">Price</th>
+            <th class="p-3 text-xs text-on-surface-variant uppercase font-semibold tracking-wider">Total</th>
+            <th class="p-3 text-xs text-on-surface-variant uppercase font-semibold tracking-wider">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant/30" id="invest-transactions">
+          <!-- populated by JS -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div id="screen-history" class="screen space-y-6">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      <h2 class="text-display font-bold text-primary">History</h2>
+      <p class="text-body-md text-on-surface-variant mt-1">Review and manage your fiscal footprint.</p>
+    </div>
+    <button onclick="showToast('CSV export started — file will download shortly')" class="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-lg text-xs font-semibold active:scale-95 transition-transform">
+      <span class="material-symbols-outlined text-[18px]">download</span> Export CSV
+    </button>
+  </div>
+  <!-- Filters -->
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="bg-white border border-outline-variant p-3 rounded-xl shadow-sm">
+      <label class="text-xs text-on-surface-variant uppercase tracking-wider mb-1 block font-semibold">Date Range</label>
+      <div class="flex items-center gap-2 text-primary">
+        <span class="material-symbols-outlined text-[18px]">calendar_today</span>
+        <span class="text-sm">May 1 – May 8, 2026</span>
+      </div>
+    </div>
+    <div class="bg-white border border-outline-variant p-3 rounded-xl shadow-sm">
+      <label class="text-xs text-on-surface-variant uppercase tracking-wider mb-1 block font-semibold">Category</label>
+      <select id="history-category-filter" onchange="filterHistory()" class="w-full text-sm text-primary bg-transparent border-none outline-none cursor-pointer">
+        <option value="all">All Categories</option>
+        <option value="groceries">Groceries</option>
+        <option value="income">Income</option>
+        <option value="bills">Bills</option>
+        <option value="dining">Dining</option>
+        <option value="invest">Invest</option>
+      </select>
+    </div>
+    <div class="bg-white border border-outline-variant p-3 rounded-xl shadow-sm">
+      <label class="text-xs text-on-surface-variant uppercase tracking-wider mb-1 block font-semibold">Type</label>
+      <select id="history-type-filter" onchange="filterHistory()" class="w-full text-sm text-primary bg-transparent border-none outline-none cursor-pointer">
+        <option value="all">All Transactions</option>
+        <option value="expense">Expenses Only</option>
+        <option value="income">Income Only</option>
+      </select>
+    </div>
+    <div class="flex items-center justify-center">
+      <button onclick="filterHistory()" class="w-full h-full border-2 border-secondary text-secondary hover:bg-secondary-fixed/20 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-2 py-3">
+        <span class="material-symbols-outlined text-[18px]">filter_list</span> Apply Filters
+      </button>
+    </div>
+  </div>
+  <!-- Transaction Table -->
+  <div class="bg-white border border-outline-variant rounded-xl overflow-hidden shadow-sm">
+    <div class="hidden md:grid grid-cols-12 gap-4 p-3 bg-surface-container-low border-b border-outline-variant">
+      <div class="col-span-5 text-xs text-on-surface-variant font-semibold uppercase tracking-wider">Merchant / Source</div>
+      <div class="col-span-3 text-xs text-on-surface-variant font-semibold uppercase tracking-wider">Category</div>
+      <div class="col-span-2 text-xs text-on-surface-variant font-semibold uppercase tracking-wider">Date</div>
+      <div class="col-span-2 text-xs text-on-surface-variant font-semibold uppercase tracking-wider text-right">Amount</div>
+    </div>
+    <div class="divide-y divide-outline-variant" id="history-list">
+      <!-- populated by JS -->
+    </div>
+    <!-- Pagination -->
+    <div class="p-3 flex items-center justify-between border-t border-outline-variant bg-surface-container-low/50">
+      <button id="prev-btn" onclick="changePage(-1)" disabled class="px-4 py-2 border border-outline-variant rounded-lg text-xs font-semibold text-on-surface-variant disabled:opacity-40">Previous</button>
+      <div class="flex gap-1" id="page-buttons"></div>
+      <button id="next-btn" onclick="changePage(1)" class="px-4 py-2 border border-outline-variant rounded-lg text-xs font-semibold text-on-surface-variant">Next</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ===== BOTTOM NAV (Mobile) ===== -->
+<nav class="md:hidden fixed bottom-0 w-full z-50 rounded-t-xl bg-white border-t border-outline-variant shadow-[0px_-8px_20px_rgba(26,31,44,0.08)]">
+  <div class="flex justify-around items-center w-full px-1 py-2">
+    <button onclick="navigate('dashboard')" data-screen="dashboard" class="nav-item active flex flex-col items-center justify-center py-1 px-3 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined text-[22px]">dashboard</span>
+      <span class="text-[10px] font-semibold mt-0.5">Dashboard</span>
+    </button>
+    <button onclick="navigate('budget')" data-screen="budget" class="nav-item flex flex-col items-center justify-center text-on-surface-variant py-1 px-3 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined text-[22px]">add_circle</span>
+      <span class="text-[10px] font-semibold mt-0.5">Budget</span>
+    </button>
+    <button onclick="navigate('allocations')" data-screen="allocations" class="nav-item flex flex-col items-center justify-center text-on-surface-variant py-1 px-3 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined text-[22px]">pie_chart</span>
+      <span class="text-[10px] font-semibold mt-0.5">Allocations</span>
+    </button>
+    <button onclick="navigate('invest')" data-screen="invest" class="nav-item flex flex-col items-center justify-center text-on-surface-variant py-1 px-3 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined text-[22px]">monitoring</span>
+      <span class="text-[10px] font-semibold mt-0.5">Invest</span>
+    </button>
+    <button onclick="navigate('history')" data-screen="history" class="nav-item flex flex-col items-center justify-center text-on-surface-variant py-1 px-3 active:scale-90 transition-transform">
+      <span class="material-symbols-outlined text-[22px]">history</span>
+      <span class="text-[10px] font-semibold mt-0.5">History</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ===== TOAST ===== -->
+<div id="toast" class="bg-primary-container text-white px-5 py-3 rounded-full shadow-lg text-sm font-semibold flex items-center gap-2">
+  <span class="material-symbols-outlined text-secondary-container text-[18px] fill-icon">check_circle</span>
+  <span id="toast-msg"></span>
+</div>
+
+<!-- ===== MODAL ===== -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<script>
+// ======= APP STATE =======
+const state = {
+  currentScreen: 'dashboard',
+  depositsThisMonth: 1,
+  maxDeposits: 2,
+  historyPage: 1,
+  historyFilter: { category: 'all', type: 'all' },
+};
+
+const transactions = [
+  { id:1, merchant:'SM Supermarket', category:'Groceries', date:'May 8, 2026', amount:-2450, icon:'shopping_bag', type:'expense' },
+  { id:2, merchant:'Monthly Salary', category:'Income', date:'May 7, 2026', amount:45000, icon:'payments', type:'income' },
+  { id:3, merchant:'Meralco Utilities', category:'Bills', date:'May 5, 2026', amount:-4120.50, icon:'electric_bolt', type:'expense' },
+  { id:4, merchant:'Starbucks Coffee', category:'Dining', date:'May 4, 2026', amount:-385, icon:'coffee', type:'expense' },
+  { id:5, merchant:'Stock Dividend (PSE)', category:'Invest', date:'May 3, 2026', amount:1250, icon:'trending_up', type:'income' },
+  { id:6, merchant:'Grab Food', category:'Dining', date:'May 2, 2026', amount:-620, icon:'delivery_dining', type:'expense' },
+  { id:7, merchant:'Netflix', category:'Bills', date:'May 1, 2026', amount:-699, icon:'play_circle', type:'expense' },
+  { id:8, merchant:'Freelance Income', category:'Income', date:'Apr 30, 2026', amount:15000, icon:'work', type:'income' },
+  { id:9, merchant:'Watsons', category:'Groceries', date:'Apr 28, 2026', amount:-1200, icon:'storefront', type:'expense' },
+  { id:10, merchant:'Meralco Utilities', category:'Bills', date:'Apr 25, 2026', amount:-3800, icon:'electric_bolt', type:'expense' },
+];
+
+const deposits = [
+  { date:'May 5, 2026', status:'Successful', amount:'₱12,500.00', ref:'#TRX-9201' },
+  { date:'Apr 28, 2026', status:'Successful', amount:'₱12,500.00', ref:'#TRX-8742' },
+  { date:'Apr 02, 2026', status:'Successful', amount:'₱15,000.00', ref:'#TRX-8104' },
+];
+
+const allocations = [
+  { name:'Rent & Bills', sub:'Fixed monthly', icon:'home', iconBg:'bg-secondary-fixed', iconColor:'text-secondary', spent:30000, budget:40000, isDeficit:false },
+  { name:'Food & Dining', sub:'Variable spending', icon:'restaurant', iconBg:'bg-error-container', iconColor:'text-error', spent:16200, budget:15000, isDeficit:true },
+  { name:'Savings', sub:'Emergency fund', icon:'savings', iconBg:'bg-primary-fixed', iconColor:'text-primary', spent:8000, budget:20000, isDeficit:false },
+  { name:'Transport', sub:'Fuel & Grab', icon:'commute', iconBg:'bg-secondary-fixed-dim', iconColor:'text-on-secondary-fixed-variant', spent:8250, budget:10000, isDeficit:false },
+  { name:'Leisure', sub:'Movies & Hobbies', icon:'movie', iconBg:'bg-error-container', iconColor:'text-error', spent:6000, budget:5000, isDeficit:true },
+  { name:'Health', sub:'Vitamins & Gym', icon:'medical_services', iconBg:'bg-tertiary-fixed', iconColor:'text-on-tertiary-fixed-variant', spent:1000, budget:5000, isDeficit:false },
+];
+
+const assets = [
+  { ticker:'AAPL', name:'Apple Inc.', value:'$42,510.20', change:'+2.45%', pos:true, shares:'120 Shares', icon:'ios', category:'equities' },
+  { ticker:'BTC', name:'Bitcoin', value:'$31,204.55', change:'-1.12%', pos:false, shares:'0.45 BTC', icon:'currency_bitcoin', category:'crypto' },
+  { ticker:'VOO', name:'Vanguard S&P 500', value:'$58,865.67', change:'+0.88%', pos:true, shares:'142 Units', icon:'analytics', category:'equities' },
+  { ticker:'TSLA', name:'Tesla Motors', value:'$10,000.00', change:'+5.12%', pos:true, shares:'42 Shares', icon:'electric_car', category:'equities' },
+];
+
+const investTxns = [
+  { ticker:'AAPL', icon:'ios', date:'May 3, 2026', type:'Buy', price:'$178.50', total:'$1,785.00', status:'Completed' },
+  { ticker:'BTC', icon:'currency_bitcoin', date:'May 1, 2026', type:'Buy', price:'$27,420.00', total:'$5,000.00', status:'Completed' },
+  { ticker:'VOO', icon:'analytics', date:'Apr 28, 2026', type:'Buy', price:'$415.20', total:'$8,304.00', status:'Completed' },
+];
+
+// ======= NAVIGATION =======
+function navigate(screen) {
+  state.currentScreen = screen;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + screen).classList.add('active');
+  // Mobile nav
+  document.querySelectorAll('[data-screen]').forEach(btn => {
+    btn.classList.remove('active');
+    btn.style.color = '';
+  });
+  document.querySelectorAll('[data-screen="' + screen + '"]').forEach(btn => btn.classList.add('active'));
+  // Desktop nav
+  document.querySelectorAll('.desktop-nav-item').forEach(btn => {
+    btn.classList.remove('text-secondary', 'font-bold');
+    btn.classList.add('text-on-surface-variant');
+  });
+  const activeDesktop = document.querySelector('.desktop-nav-item[data-screen="' + screen + '"]');
+  if (activeDesktop) { activeDesktop.classList.add('text-secondary', 'font-bold'); activeDesktop.classList.remove('text-on-surface-variant'); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ======= TOAST =======
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ======= MODAL =======
+function openModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+// ======= RECENT ACTIVITY =======
+function renderRecentActivity() {
+  const list = document.getElementById('recent-activity-list');
+  const recent = transactions.slice(0, 4);
+  list.innerHTML = recent.map(t => `
+    <div class="px-4 py-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors cursor-pointer" onclick="navigate('history')">
+      <div class="w-10 h-10 rounded-full ${t.type==='income' ? 'bg-secondary-container/20' : 'bg-error-container'} flex items-center justify-center flex-shrink-0">
+        <span class="material-symbols-outlined ${t.type==='income' ? 'text-secondary' : 'text-error'} text-[20px]">${t.icon}</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <p class="text-body-lg font-semibold text-primary truncate">${t.merchant}</p>
+        <p class="text-body-md text-on-surface-variant text-sm">${t.category} • ${t.date}</p>
+      </div>
+      <p class="text-h2 font-semibold ${t.type==='income' ? 'text-secondary' : 'text-error'} flex-shrink-0">
+        ${t.type==='income' ? '+' : ''}₱${Math.abs(t.amount).toLocaleString('en-PH', {minimumFractionDigits:2})}
+      </p>
+    </div>
+  `).join('');
+}
+
+// ======= DEPOSIT HISTORY =======
+function renderDepositHistory() {
+  const el = document.getElementById('deposit-history');
+  el.innerHTML = deposits.map((d, i) => `
+    <div class="flex items-center justify-between p-4 ${i < deposits.length-1 ? 'border-b border-outline-variant' : ''}">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-secondary-container/10 flex items-center justify-center text-secondary">
+          <span class="material-symbols-outlined fill-icon">account_balance_wallet</span>
+        </div>
+        <div>
+          <p class="text-body-lg font-semibold text-primary">Monthly Deposit</p>
+          <p class="text-xs text-on-surface-variant font-semibold">${d.date} • ${d.status}</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <p class="text-h2 font-semibold text-primary">${d.amount}</p>
+        <p class="text-xs text-on-secondary-container font-semibold">${d.ref}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ======= BUDGET CONFIRM =======
+function confirmBudget() {
+  if (state.depositsThisMonth >= state.maxDeposits) {
+    showToast('Monthly limit reached — max 2 deposits per month');
+    return;
+  }
+  const val = document.getElementById('budget-input').value;
+  if (!val || val === '0.00') { showToast('Please enter a valid amount'); return; }
+  state.depositsThisMonth++;
+  const remaining = state.maxDeposits - state.depositsThisMonth;
+  document.getElementById('deposits-remaining').textContent = remaining;
+  if (remaining === 0) {
+    document.getElementById('budget-status-badge').textContent = 'Limit Reached';
+    document.getElementById('budget-status-badge').className = 'text-xs font-semibold text-error bg-error-container px-2 py-0.5 rounded-full';
+    document.getElementById('budget-warning').className = 'flex items-start gap-2 p-3 bg-error-container/30 border border-error-container rounded-lg';
+  }
+  deposits.unshift({ date: 'May 8, 2026', status: 'Successful', amount: '₱' + val, ref: '#TRX-' + Math.floor(9000+Math.random()*999) });
+  renderDepositHistory();
+  showToast('Budget of ₱' + val + ' confirmed successfully!');
+}
+
+// ======= ALLOCATIONS =======
+function renderAllocations() {
+  const el = document.getElementById('allocation-cards');
+  el.innerHTML = allocations.map(a => {
+    const pct = Math.round((a.spent / a.budget) * 100);
+    const isOver = a.isDeficit;
+    return `
+    <div class="bg-white p-4 rounded-xl border ${isOver ? 'border-error/30 ring-1 ring-error/10' : 'border-outline-variant'} shadow-sm flex flex-col gap-3">
+      <div class="flex justify-between items-start">
+        <div class="flex items-center gap-2">
+          <div class="w-10 h-10 ${a.iconBg} flex items-center justify-center rounded-lg">
+            <span class="material-symbols-outlined ${a.iconColor} fill-icon">${a.icon}</span>
+          </div>
+          <div>
+            <h3 class="text-h2 font-semibold text-primary leading-tight">${a.name}</h3>
+            <p class="text-body-md text-on-surface-variant text-sm">${a.sub}</p>
+          </div>
+        </div>
+        <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${isOver ? 'bg-error-container text-error' : 'bg-surface-container-high text-on-surface-variant'}">${pct}%</span>
+      </div>
+      <div class="space-y-2">
+        <div class="flex justify-between text-xs font-semibold">
+          <span class="${isOver ? 'text-error font-bold' : 'text-on-surface-variant'}">Spent: ₱${a.spent.toLocaleString()}</span>
+          <span class="text-on-surface-variant">${isOver ? 'Limit' : 'Budget'}: ₱${a.budget.toLocaleString()}</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill ${isOver ? 'bg-error' : 'bg-secondary-container'}" style="width:${Math.min(pct,100)}%"></div>
+        </div>
+        <div class="pt-2 border-t border-outline-variant/50 flex justify-between items-center">
+          <span class="text-xs ${isOver ? 'text-error' : 'text-on-surface-variant'} italic">
+            ${isOver ? 'Deficit: -₱' + (a.spent - a.budget).toLocaleString() : 'Left: ₱' + (a.budget - a.spent).toLocaleString()}
+          </span>
+          <span class="material-symbols-outlined ${isOver ? 'text-error' : 'text-secondary-container'} text-[18px] fill-icon">${isOver ? 'warning' : 'check_circle'}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ======= ASSETS =======
+function renderAssets(filter='all') {
+  const filtered = filter === 'all' ? assets : assets.filter(a => a.category === filter);
+  const el = document.getElementById('asset-cards');
+  if (filtered.length === 0) {
+    el.innerHTML = '<div class="col-span-4 text-center text-on-surface-variant py-8 text-sm">No assets in this category</div>';
+    return;
+  }
+  el.innerHTML = filtered.map(a => `
+    <div class="bg-white border border-outline-variant p-4 rounded-xl shadow-sm flex flex-col gap-3 hover:shadow-md transition-shadow cursor-pointer" onclick="showToast('Viewing ${a.ticker} details')">
+      <div class="flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-lg bg-surface-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary">${a.icon}</span>
+          </div>
+          <div>
+            <p class="text-h2 font-semibold text-primary leading-none">${a.ticker}</p>
+            <p class="text-[10px] text-on-surface-variant font-semibold">${a.name}</p>
+          </div>
+        </div>
+        <span class="material-symbols-outlined text-on-surface-variant text-[18px]">more_vert</span>
+      </div>
+      <div>
+        <p class="text-xs text-on-surface-variant font-semibold">Value</p>
+        <p class="text-h1 font-semibold text-primary">${a.value}</p>
+      </div>
+      <div class="flex justify-between items-center pt-2 border-t border-outline-variant/30">
+        <p class="font-bold text-sm ${a.pos ? 'text-secondary' : 'text-error'}">${a.change}</p>
+        <p class="text-xs text-on-surface-variant font-semibold">${a.shares}</p>
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterAssets(cat, btn) {
+  document.querySelectorAll('.chip-btn').forEach(b => {
+    b.classList.remove('selected', 'bg-secondary', 'text-white');
+    b.classList.add('bg-surface-container', 'text-on-surface-variant');
+  });
+  btn.classList.add('selected');
+  btn.classList.remove('bg-surface-container', 'text-on-surface-variant');
+  renderAssets(cat);
+}
+
+// ======= INVEST TRANSACTIONS =======
+function renderInvestTransactions() {
+  const el = document.getElementById('invest-transactions');
+  el.innerHTML = investTxns.map(t => `
+    <tr class="hover:bg-surface-container transition-colors">
+      <td class="p-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-surface-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-[18px]">${t.icon}</span>
+          </div>
+          <div>
+            <p class="text-sm font-bold text-primary">${t.ticker}</p>
+            <p class="text-[10px] text-on-surface-variant font-semibold">${t.date}</p>
+          </div>
+        </div>
+      </td>
+      <td class="p-3 text-sm text-on-surface-variant desktop-only">${t.type}</td>
+      <td class="p-3 text-sm text-primary desktop-only">${t.price}</td>
+      <td class="p-3 text-sm font-semibold text-primary">${t.total}</td>
+      <td class="p-3"><span class="inline-block px-2 py-0.5 rounded bg-secondary-container/20 text-secondary text-[10px] font-semibold">${t.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ======= HISTORY =======
+const ITEMS_PER_PAGE = 4;
+function getFilteredHistory() {
+  return transactions.filter(t => {
+    const catMatch = state.historyFilter.category === 'all' || t.category.toLowerCase() === state.historyFilter.category;
+    const typeMatch = state.historyFilter.type === 'all' || t.type === state.historyFilter.type;
+    return catMatch && typeMatch;
+  });
+}
+
+function renderHistory() {
+  const filtered = getFilteredHistory();
+  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  const page = state.historyPage;
+  const start = (page - 1) * ITEMS_PER_PAGE;
+  const pageItems = filtered.slice(start, start + ITEMS_PER_PAGE);
+  const el = document.getElementById('history-list');
+  if (pageItems.length === 0) {
+    el.innerHTML = '<div class="p-6 text-center text-on-surface-variant text-sm">No transactions match the current filters.</div>';
+  } else {
+    el.innerHTML = pageItems.map(t => `
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 p-4 hover:bg-surface-container transition-colors items-center">
+        <div class="col-span-5 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+            <span class="material-symbols-outlined text-secondary">${t.icon}</span>
+          </div>
+          <div>
+            <p class="text-body-lg font-semibold text-primary">${t.merchant}</p>
+            <p class="md:hidden text-xs text-on-surface-variant font-semibold">${t.category} • ${t.date}</p>
+          </div>
+        </div>
+        <div class="hidden md:block col-span-3">
+          <span class="px-2 py-1 ${t.type==='income' ? 'bg-secondary-container/20 text-secondary' : 'bg-surface-container-high text-on-surface-variant'} rounded-full text-xs font-semibold">${t.category}</span>
+        </div>
+        <div class="hidden md:block col-span-2 text-sm text-on-surface-variant font-medium">${t.date}</div>
+        <div class="col-span-2 text-right text-number-xl font-bold ${t.type==='income' ? 'text-secondary' : 'text-error'}" style="font-size:18px">
+          ${t.type==='income' ? '+' : ''}₱${Math.abs(t.amount).toLocaleString('en-PH', {minimumFractionDigits:2})}
+        </div>
+      </div>
+    `).join('');
+  }
+  // Pagination
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  prevBtn.disabled = page <= 1;
+  nextBtn.disabled = page >= totalPages;
+  const pgBtns = document.getElementById('page-buttons');
+  pgBtns.innerHTML = Array.from({length: totalPages}, (_, i) => `
+    <button onclick="goToPage(${i+1})" class="w-8 h-8 flex items-center justify-center rounded-lg text-xs font-semibold ${page===i+1 ? 'bg-primary text-white' : 'text-on-surface-variant hover:bg-surface-container-high'}">${i+1}</button>
+  `).join('');
+}
+
+function changePage(delta) {
+  const filtered = getFilteredHistory();
+  const total = Math.ceil(filtered.length / ITEMS_PER_PAGE);
+  state.historyPage = Math.max(1, Math.min(total, state.historyPage + delta));
+  renderHistory();
+}
+function goToPage(n) {
+  state.historyPage = n;
+  renderHistory();
+}
+function filterHistory() {
+  state.historyFilter.category = document.getElementById('history-category-filter').value;
+  state.historyFilter.type = document.getElementById('history-type-filter').value;
+  state.historyPage = 1;
+  renderHistory();
+}
+
+// ======= MODALS =======
+function openExpenseModal() {
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-h2 font-semibold text-primary">Add Expense</h3>
+      <button onclick="closeModalDirect()" class="p-1 rounded-full hover:bg-surface-container">
+        <span class="material-symbols-outlined text-on-surface-variant">close</span>
+      </button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-on-surface-variant font-semibold uppercase tracking-wider block mb-1">Merchant</label>
+        <input id="exp-merchant" class="w-full border border-outline rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-secondary-container" placeholder="e.g. SM Supermarket"/>
+      </div>
+      <div>
+        <label class="text-xs text-on-surface-variant font-semibold uppercase tracking-wider block mb-1">Amount (₱)</label>
+        <input id="exp-amount" class="w-full border border-outline rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-secondary-container" type="number" placeholder="0.00"/>
+      </div>
+      <div>
+        <label class="text-xs text-on-surface-variant font-semibold uppercase tracking-wider block mb-1">Category</label>
+        <select id="exp-cat" class="w-full border border-outline rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-secondary-container bg-white">
+          <option value="Groceries">Groceries</option>
+          <option value="Dining">Dining</option>
+          <option value="Bills">Bills</option>
+          <option value="Transport">Transport</option>
+          <option value="Leisure">Leisure</option>
+          <option value="Health">Health</option>
+        </select>
+      </div>
+      <button onclick="submitExpense()" class="w-full bg-primary text-white py-3 rounded-lg text-sm font-semibold active:scale-95 transition-transform mt-2">Add Expense</button>
+    </div>
+  `);
+}
+
+function submitExpense() {
+  const merchant = document.getElementById('exp-merchant').value || 'New Expense';
+  const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+  const cat = document.getElementById('exp-cat').value;
+  if (!amount) { showToast('Please enter an amount'); return; }
+  transactions.unshift({
+    id: Date.now(), merchant, category: cat,
+    date: 'May 8, 2026', amount: -amount, icon: 'receipt', type: 'expense'
+  });
+  renderRecentActivity();
+  renderHistory();
+  closeModalDirect();
+  showToast('Expense of ₱' + amount.toLocaleString() + ' added!');
+}
+
+function openAddAllocationModal() {
+  openModal(`
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-h2 font-semibold text-primary">New Allocation</h3>
+      <button onclick="closeModalDirect()" class="p-1 rounded-full hover:bg-surface-container">
+        <span class="material-symbols-outlined text-on-surface-variant">close</span>
+      </button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-on-surface-variant font-semibold uppercase tracking-wider block mb-1">Category Name</label>
+        <input id="alloc-name" class="w-full border border-outline rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-secondary-container" placeholder="e.g. Entertainment"/>
+      </div>
+      <div>
+        <label class="text-xs text-on-surface-variant font-semibold uppercase tracking-wider block mb-1">Monthly Budget (₱)</label>
+        <input id="alloc-budget" class="w-full border border-outline rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-secondary-container" type="number" placeholder="0.00"/>
+      </div>
+      <button onclick="submitAllocation()" class="w-full bg-primary text-white py-3 rounded-lg text-sm font-semibold active:scale-95 transition-transform mt-2">Add Allocation</button>
+    </div>
+  `);
+}
+
+function submitAllocation() {
+  const name = document.getElementById('alloc-name').value;
+  const budget = parseFloat(document.getElementById('alloc-budget').value) || 0;
+  if (!name || !budget) { showToast('Please fill in all fields'); return; }
+  allocations.push({ name, sub:'Custom category', icon:'category', iconBg:'bg-secondary-fixed', iconColor:'text-secondary', spent:0, budget, isDeficit:false });
+  renderAllocations();
+  closeModalDirect();
+  showToast(name + ' allocation added!');
+}
+
+// ======= INIT =======
+function init() {
+  renderRecentActivity();
+  renderDepositHistory();
+  renderAllocations();
+  renderAssets();
+  renderInvestTransactions();
+  renderHistory();
+  // Set active desktop nav
+  document.querySelectorAll('.desktop-nav-item').forEach(btn => btn.setAttribute('data-screen', btn.textContent.trim().toLowerCase().replace(' ','')));
+  const dashBtn = document.querySelector('.desktop-nav-item[data-screen="dashboard"]');
+  if (dashBtn) { dashBtn.classList.add('text-secondary', 'font-bold'); dashBtn.classList.remove('text-on-surface-variant'); }
+}
+
+init();
+</script>
+</body>
+</html>
